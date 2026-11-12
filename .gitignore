@@ -1,2 +1,11 @@
 __pycache__/
 *.pyc
+
+# Rahasia dan berkas sementara pembaruan model
+.streamlit/secrets.toml
+data/.admin_throttle.json
+data/.proses.lock
+data/*.tmp
+hasil_tuning/kandidat/
+hasil_tuning/kandidat.__baru__/
+hasil_tuning/riwayat/

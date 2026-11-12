@@ -266,7 +266,11 @@ textarea {
 }
 
 /* Tombol */
-.stButton > button {
+.stButton > button,
+.stFormSubmitButton > button,
+.stDownloadButton > button,
+[data-testid="stFormSubmitButton"] > button,
+[data-testid="stDownloadButton"] > button {
     width: 100%;
     min-height: 42px;
     background: linear-gradient(
@@ -281,7 +285,11 @@ textarea {
     transition: all 0.2s ease;
 }
 
-.stButton > button:hover {
+.stButton > button:hover,
+.stFormSubmitButton > button:hover,
+.stDownloadButton > button:hover,
+[data-testid="stFormSubmitButton"] > button:hover,
+[data-testid="stDownloadButton"] > button:hover {
     background: linear-gradient(
         135deg,
         #69C2C7,
@@ -290,6 +298,29 @@ textarea {
     color: #102027 !important;
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+/* Tombol nonaktif (misalnya menunggu konfirmasi) */
+.stButton > button:disabled,
+.stFormSubmitButton > button:disabled,
+.stDownloadButton > button:disabled,
+[data-testid="stFormSubmitButton"] > button:disabled,
+[data-testid="stDownloadButton"] > button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.stButton > button:disabled:hover,
+.stFormSubmitButton > button:disabled:hover,
+.stDownloadButton > button:disabled:hover,
+[data-testid="stFormSubmitButton"] > button:disabled:hover,
+[data-testid="stDownloadButton"] > button:disabled:hover {
+    background: linear-gradient(135deg, #245563, #69C2C7) !important;
+    color: #FFFFFF !important;
+    transform: none;
+    box-shadow: none;
 }
 
 /* Expander */
@@ -372,6 +403,31 @@ hr {
         font-size: 0.95rem !important;
     }
 }
+
+/* Disclaimer hasil prediksi: highlight kontras */
+.disclaimer-prediksi {
+    background: #FFD166;
+    border-left: 8px solid #FF8A00;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 1rem 0 0.5rem;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.disclaimer-prediksi,
+.disclaimer-prediksi * {
+    color: #1B1B1B !important;
+}
+
+.disclaimer-prediksi .disclaimer-judul {
+    display: block;
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -393,9 +449,15 @@ def go_to_page(page_name):
     st.rerun()
 
 with st.container(key="desktop_nav"):
-    nav_spacer, nav_home, nav_prediction, nav_validation, nav_help, nav_about = st.columns(
-        [3.5, 1, 1.35, 1.2, 0.8, 0.8]
-    )
+    (
+        nav_spacer,
+        nav_home,
+        nav_prediction,
+        nav_validation,
+        nav_help,
+        nav_about,
+        nav_admin,
+    ) = st.columns([2.9, 1, 1.35, 1.2, 0.8, 0.8, 0.9])
 
     with nav_home:
         if st.button("Home", key="desktop_home", use_container_width=True):
@@ -416,6 +478,10 @@ with st.container(key="desktop_nav"):
     with nav_about:
         if st.button("About", key="desktop_about", use_container_width=True):
             go_to_page("About")
+
+    with nav_admin:
+        if st.button("Admin", key="desktop_admin", use_container_width=True):
+            go_to_page("Admin")
 
 with st.container(key="mobile_nav"):
     with st.popover(
@@ -447,6 +513,9 @@ with st.container(key="mobile_nav"):
         if st.button("About", key="mobile_about", use_container_width=True):
             go_to_page("About")
 
+        if st.button("Admin", key="mobile_admin", use_container_width=True):
+            go_to_page("Admin")
+
 
 # ==================================================
 # RENDER HALAMAN
@@ -464,6 +533,8 @@ elif page == "Help":
     from help import render
 elif page == "About":
     from about import render
+elif page == "Admin":
+    from admin import render
 else:
     render = None
 

@@ -178,7 +178,7 @@ def render():
 
     with col1:
         nickel_stock = number_input_with_source(
-            "LME Nickel Stock (USD/ton)",
+            "LME Nickel Stock (ton)",
             "https://www.westmetall.com/en/markdaten.php?action=table&field=LME_Ni_cash",
             value=None,
             step=1.0,
@@ -477,13 +477,17 @@ def render():
                     },
                 )
 
-                st.caption(
-                    "H+1 hingga H+5 menunjukkan horizon prediksi "
-                    "1 sampai 5 hari ke depan. Grafik menghubungkan "
+                st.markdown(
+                    '<div class="disclaimer-prediksi">'
+                    '<span class="disclaimer-judul">⚠️ Disclaimer</span>'
+                    "<b>H+1 hingga H+5 menunjukkan horizon prediksi "
+                    "1 sampai 5 hari ke depan.</b> Grafik menghubungkan "
                     "kelima estimasi harga yang dihasilkan oleh model. "
-                    "Hasil merupakan estimasi model, bukan harga pasar "
-                    "aktual atau jaminan harga di masa depan. "
+                    "<b>Hasil merupakan estimasi model, bukan harga pasar "
+                    "aktual atau jaminan harga di masa depan.</b> "
                     "Seluruh prediksi menggunakan input yang sama."
+                    "</div>",
+                    unsafe_allow_html=True,
                 )
 
             except Exception as e:

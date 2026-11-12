@@ -1,0 +1,95 @@
+{
+  "versi": 1,
+  "diperbarui_pada": null,
+  "keterangan": "Model awal hasil notebook uji_program.",
+  "n_data_total": 2973,
+  "n_data_tambahan": 0,
+  "tanggal_data_terakhir": "2026-10-09",
+  "horizon": {
+    "1": {
+      "skema": "80:20",
+      "n_latih": 2376,
+      "n_uji": 595,
+      "MAE": 536.378811,
+      "RMSE": 633.861269,
+      "MAPE (%)": 3.370804,
+      "R2": 0.697503,
+      "uji_awal": "2024-06-06",
+      "uji_akhir": "2026-10-09",
+      "parameter": {
+        "depth": 4,
+        "iterations": 100,
+        "l2_leaf_reg": 10,
+        "learning_rate": 0.1
+      }
+    },
+    "2": {
+      "skema": "80:20",
+      "n_latih": 2374,
+      "n_uji": 595,
+      "MAE": 662.380695,
+      "RMSE": 826.191422,
+      "MAPE (%)": 4.09278,
+      "R2": 0.486082,
+      "uji_awal": "2024-06-06",
+      "uji_akhir": "2026-10-09",
+      "parameter": {
+        "depth": 4,
+        "iterations": 300,
+        "l2_leaf_reg": 10,
+        "learning_rate": 0.03
+      }
+    },
+    "3": {
+      "skema": "80:20",
+      "n_latih": 2373,
+      "n_uji": 594,
+      "MAE": 827.841699,
+      "RMSE": 989.393693,
+      "MAPE (%)": 5.114303,
+      "R2": 0.260486,
+      "uji_awal": "2024-06-07",
+      "uji_akhir": "2026-10-09",
+      "parameter": {
+        "depth": 4,
+        "iterations": 300,
+        "l2_leaf_reg": 10,
+        "learning_rate": 0.03
+      }
+    },
+    "4": {
+      "skema": "80:20",
+      "n_latih": 2371,
+      "n_uji": 594,
+      "MAE": 929.653716,
+      "RMSE": 1137.279896,
+      "MAPE (%)": 5.696185,
+      "R2": 0.022891,
+      "uji_awal": "2024-06-07",
+      "uji_akhir": "2026-10-09",
+      "parameter": {
+        "depth": 4,
+        "iterations": 100,
+        "l2_leaf_reg": 10,
+        "learning_rate": 0.1
+      }
+    },
+    "5": {
+      "skema": "75:25",
+      "n_latih": 2221,
+      "n_uji": 742,
+      "MAE": 1044.717716,
+      "RMSE": 1184.72558,
+      "MAPE (%)": 6.478995,
+      "R2": 0.1313,
+      "uji_awal": "2024-06-07",
+      "uji_akhir": "2026-10-09",
+      "parameter": {
+        "depth": 4,
+        "iterations": 300,
+        "l2_leaf_reg": 10,
+        "learning_rate": 0.03
+      }
+    }
+  }
+}

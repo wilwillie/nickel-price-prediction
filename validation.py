@@ -3,7 +3,276 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from shared import HORIZONS, MODEL_DIR
+import analysis as A
+import komponen
+import training as T
+from shared import EXTERNAL_FEATURES, HORIZONS, MODEL_DIR, TARGET
+
+
+def _tata_letak_grafik(fig, **tambahan):
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#F1F6F7"),
+        **tambahan,
+    )
+    return fig
+
+
+def _bagian_model_final():
+    st.subheader("Model Final Saat Ini")
+
+    info = T.muat_model_info()
+
+    st.caption(komponen.teks_versi(info))
+    st.table(komponen.tabel_final_terformat(info))
+    st.caption(
+        "Metrik dihitung pada seluruh data uji tiap horizon. "
+        "Penggantian model final hanya dapat dilakukan oleh admin."
+    )
+
+
+def _bagian_ringkasan_antar_horizon(importance_data):
+    st.subheader("Ringkasan Antar Horizon")
+
+    ringkasan = A.ringkasan_antar_horizon(importance_data)
+
+    for poin in ringkasan["poin"]:
+        st.markdown(f"- {poin}")
+
+    fig_stack = px.bar(
+        ringkasan["df_stack"],
+        x="Horizon",
+        y="Persen",
+        color="Kelompok",
+        barmode="stack",
+        text="Persen",
+        title="Komposisi Feature Importance per Horizon",
+        labels={"Persen": "Kontribusi (%)", "Kelompok": "Kelompok"},
+        color_discrete_map={
+            A.NAMA_LAG: "#69C2C7",
+            "Variabel eksternal": "#FFD166",
+        },
+    )
+    fig_stack.update_traces(
+        texttemplate="%{y:.2f}%",
+        textposition="inside",
+        textfont=dict(color="#101B21"),
+    )
+    _tata_letak_grafik(fig_stack)
+    st.plotly_chart(fig_stack, use_container_width=True)
+
+    fig_ekst = px.bar(
+        ringkasan["df_eksternal"],
+        x="Horizon",
+        y="Persen",
+        color="Variabel",
+        barmode="group",
+        title="Kontribusi Tiap Variabel Eksternal per Horizon",
+        labels={"Persen": "Kontribusi (%)"},
+    )
+    fig_ekst.update_traces(
+        hovertemplate=(
+            "%{fullData.name}<br>%{x}: %{y:.2f}%<extra></extra>"
+        )
+    )
+    _tata_letak_grafik(fig_ekst)
+    st.plotly_chart(fig_ekst, use_container_width=True)
+
+    st.markdown("**Importance variabel eksternal (%) pada setiap horizon**")
+    st.table(ringkasan["tabel_eksternal"])
+
+
+def _bagian_hasil_kandidat():
+    st.markdown("#### Hasil Pelatihan Model Kandidat")
+
+    hasil, meta = T.muat_hasil_kandidat()
+
+    if hasil is None:
+        st.caption("Belum ada pelatihan model kandidat.")
+        return
+
+    st.caption(komponen.teks_kandidat(meta))
+
+    if T.kandidat_usang(meta):
+        st.warning(
+            "Data berubah sejak pelatihan terakhir, sehingga hasil di "
+            "bawah belum mencerminkan data terbaru."
+        )
+
+    st.table(komponen.tabel_evaluasi_terformat(hasil))
+    st.caption(komponen.CATATAN_EVALUASI)
+
+    st.info(
+        "Model final belum berubah. Penggantian model final hanya dapat "
+        "dilakukan admin melalui halaman Admin → Update Model."
+    )
+
+
+def _bagian_tambah_data():
+    st.divider()
+    st.subheader("Tambah Data Baru")
+
+    ringkas = T.ringkasan_data()
+
+    st.write(
+        "Tambahkan data pengamatan terbaru untuk memperbarui model. "
+        "Setiap penyimpanan akan melatih 15 model kandidat (skema "
+        "70:30, 75:25, dan 80:20 untuk horizon H+1 sampai H+5) "
+        "menggunakan seluruh data. Model final yang dipakai halaman "
+        "Prediction tidak berubah sampai admin menerapkannya."
+    )
+
+    kolom = st.columns(3)
+    kolom[0].metric("Total data", f"{ringkas['n_total']:,}")
+    kolom[1].metric("Data tambahan", f"{ringkas['n_tambahan']:,}")
+    kolom[2].metric(
+        "Tanggal data terakhir", f"{ringkas['tanggal_akhir']:%d-%m-%Y}"
+    )
+
+    st.caption(
+        "Isi satu baris untuk setiap hari perdagangan, dimulai dari "
+        "tanggal setelah data terakhir (format tanggal YYYY-MM-DD). "
+        "Tambah baris dengan ikon + di kanan atas tabel atau dengan "
+        "mengisi baris kosong di bagian bawah. Lag harga nikel (H-1 "
+        "sampai H-3) dihitung otomatis. Sumber data ada pada panduan "
+        "di halaman Prediction."
+    )
+
+    sukses = st.session_state.pop("tambah_sukses", None)
+    if sukses:
+        st.success(sukses)
+
+    versi = st.session_state.get("tambah_versi", 0)
+
+    template = pd.DataFrame({
+        "date": pd.Series(dtype="object"),
+        TARGET: pd.Series(dtype="float64"),
+        **{f: pd.Series(dtype="float64") for f in EXTERNAL_FEATURES},
+    })
+
+    def angka(label, format_angka, bantuan):
+        return st.column_config.NumberColumn(
+            label, format=format_angka, help=bantuan
+        )
+
+    konfigurasi = {
+        "date": st.column_config.TextColumn(
+            "Tanggal (YYYY-MM-DD)",
+            help=(
+                "Hari perdagangan setelah tanggal data terakhir, "
+                "format YYYY-MM-DD, contoh 2026-10-12."
+            ),
+            validate=r"^\d{4}-\d{2}-\d{2}$",
+        ),
+        TARGET: angka(
+            "Nickel Price (USD/ton)", "%.2f",
+            "LME Nickel Price: harga Cash-Settlement nikel pada tanggal tersebut.",
+        ),
+        "LME Nickel Stock": angka(
+            "Nickel Stock (ton)", "%.0f", "LME Nickel Stock: stok nikel LME."
+        ),
+        "LME Aluminium Price": angka(
+            "Aluminium (USD/ton)", "%.2f",
+            "LME Aluminium Price: Cash-Settlement aluminium.",
+        ),
+        "LME Copper Price": angka(
+            "Copper (USD/ton)", "%.2f",
+            "LME Copper Price: Cash-Settlement tembaga.",
+        ),
+        "LME Zinc Price": angka(
+            "Zinc (USD/ton)", "%.2f",
+            "LME Zinc Price: Cash-Settlement seng.",
+        ),
+        "Iron Ore Price": angka(
+            "Iron Ore (USD/ton)", "%.2f",
+            "Iron Ore Price: harga penutupan bijih besi.",
+        ),
+        "Dollar Index": angka("Dollar Index", "%.4f", "Indeks dolar AS."),
+        "WTI Price": angka(
+            "WTI (USD/barrel)", "%.2f",
+            "WTI Price: harga minyak WTI. Nilai negatif diperbolehkan.",
+        ),
+    }
+
+    isian = st.data_editor(
+        template,
+        num_rows="dynamic",
+        column_config=konfigurasi,
+        hide_index=True,
+        use_container_width=True,
+        key=f"editor_tambah_{versi}",
+    )
+
+    ada_isi = isian is not None and len(isian.dropna(how="all")) > 0
+
+    galat, peringatan, bersih = T.periksa_baris_baru(isian)
+
+    for pesan in galat:
+        st.error(pesan)
+
+    for pesan in peringatan:
+        st.warning(pesan)
+
+    konfirmasi = False
+    if peringatan:
+        konfirmasi = st.checkbox(
+            "Saya sudah memeriksa peringatan di atas dan data ini benar.",
+            key=f"tambah_konfirmasi_{versi}",
+        )
+
+    if ada_isi and not galat:
+        with st.expander(
+            f"Pratinjau {len(bersih)} baris dan lag yang dihitung otomatis"
+        ):
+            pratinjau = bersih[
+                ["date", TARGET,
+                 "LME Nickel Price Lag 1",
+                 "LME Nickel Price Lag 2",
+                 "LME Nickel Price Lag 3"]
+            ].copy()
+            pratinjau["date"] = pratinjau["date"].dt.strftime("%Y-%m-%d")
+            st.table(pratinjau)
+
+    simpan = st.button(
+        "Simpan data & latih model baru",
+        key="tambah_simpan",
+        disabled=(
+            not ada_isi
+            or bool(galat)
+            or (bool(peringatan) and not konfirmasi)
+        ),
+    )
+
+    if simpan:
+        with st.spinner(
+            "Menyimpan data dan melatih 15 model kandidat..."
+        ):
+            try:
+                baru, _, _ = T.tambah_dan_latih(
+                    isian, konfirmasi_peringatan=konfirmasi
+                )
+            except T.DataTidakValid as e:
+                for pesan in e.pesan:
+                    st.error(pesan)
+            except TimeoutError as e:
+                st.error(str(e))
+            except Exception as e:
+                st.error(
+                    "Penyimpanan atau pelatihan gagal. Data tidak "
+                    "diubah. Hubungi admin bila masalah berlanjut."
+                )
+                st.exception(e)
+            else:
+                st.session_state.tambah_sukses = (
+                    f"{len(baru)} baris data disimpan dan 15 model "
+                    "kandidat berhasil dilatih."
+                )
+                st.session_state.tambah_versi = versi + 1
+                st.rerun()
+
+    st.divider()
+    _bagian_hasil_kandidat()
 
 
 def render():
@@ -14,6 +283,15 @@ def render():
         "prediksi. Metrik evaluasi ditampilkan berdasarkan hasil "
         "pengujian model final terpilih untuk masing-masing horizon."
     )
+
+    st.caption(
+        "Ingin menambahkan data terbaru? Lihat bagian Tambah Data Baru "
+        "di bagian bawah halaman ini."
+    )
+
+    _bagian_model_final()
+
+    st.divider()
 
     # ----------------------------------------------
     # MEMUAT DATA VALIDASI
@@ -419,7 +697,24 @@ def render():
             use_container_width=True
         )
 
-    st.caption(
-        "Feature importance menunjukkan kontribusi relatif fitur "
-        "dalam model, bukan hubungan sebab-akibat."
-    )
+        analisis = A.analisis_horizon(
+            horizon,
+            importance_data[horizon],
+            importance_data.get(horizon - 1),
+        )
+
+        with st.container(border=True):
+            st.markdown(f"**Analisis Horizon H+{horizon}**")
+
+            for poin in analisis["poin"]:
+                st.markdown(f"- {poin}")
+
+            st.markdown("**Rincian variabel eksternal**")
+            st.table(analisis["tabel"])
+
+    st.caption(A.CATATAN_ANALISIS)
+
+    st.divider()
+    _bagian_ringkasan_antar_horizon(importance_data)
+
+    _bagian_tambah_data()
